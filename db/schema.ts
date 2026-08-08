@@ -40,7 +40,16 @@ export const planTypeEnum = pgEnum("plan_type", [
 export const planVisibilityEnum = pgEnum("plan_visibility", [
   "private",   // 自分だけ
   "unlisted",  // URLを知っている人だけ
-  "public",    // 「みんなの企画」に掲載（Phase2で解禁）
+  "public",    // 「みんなの企画」に掲載（reviewStatusがapprovedの場合のみ一覧に出る）
+]);
+
+// 「みんなの企画」への掲載可否の審査ステータス。private/unlistedの企画には実質意味を持たない
+// （そもそも一覧に出ないため）。public選択時のみ pending_review からスタートする。
+export const planReviewStatusEnum = pgEnum("plan_review_status", [
+  "draft",           // 現状未使用（将来、下書き保存機能を作る場合用に予約）
+  "pending_review",  // 公開設定にしたが、まだ運営の承認待ち
+  "approved",        // 承認済み。「みんなの企画」一覧に掲載される
+  "rejected",        // 却下。作成者本人には見えるが一覧には出ない
 ]);
 
 export const planTargetEnum = pgEnum("plan_target", [
@@ -228,6 +237,9 @@ export const plans = pgTable("plans", {
   createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
   // createdByがnullの企画では実質未使用(常に公開扱い)。ユーザー作成企画のみこの値で制御する
   visibility: planVisibilityEnum("visibility").default("public").notNull(),
+  // 既存の運営キュレーション企画・private/unlisted企画は審査不要なので、デフォルトはapproved
+  // （新規作成時にvisibility="public"を選んだ場合のみ、createUserPlan側でpending_reviewを明示的にセットする）
+  reviewStatus: planReviewStatusEnum("review_status").default("approved").notNull(),
 
   // ソフトデリート。管理者/本人が削除した企画は物理削除せずここに日時を記録し、一覧・詳細から除外する。
   // 誤操作時に/admin/trashから復元できるようにするため

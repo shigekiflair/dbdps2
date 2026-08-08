@@ -40,6 +40,8 @@ Next.js 15（App Router）+ TypeScript / Neon(Postgres) + Drizzle ORM / Auth.js�
 
 **人気企画ランキング**（2026-08-08〜）：`/ranking/plans`で、プレイ数(50%)・お気に入り数(30%)・シェア数(20%)を組み合わせた総合スコアの企画ランキングと、直近7日の急上昇ランキングを見られる。プレイ数は`plan_play_daily`（企画ID×日付の日次カウンタ）に、実際に「引く」操作（`drawPlanResult`/`drawBuildSlot`）のタイミングで記録している。`/ranking`は既存のポイントランキングとタブ切り替え可能。進捗トラッキング型・エスカレーション型はまだプレイ数の対象外（詳細は同上ドキュメント参照）。
 
+**投稿の公開範囲と審査フロー**（2026-08-08〜、開発中）：`plans.reviewStatus`（`draft`/`pending_review`/`approved`/`rejected`）を新設。ユーザーが`visibility: "public"`で企画を作成すると審査待ちになり、`/admin/plan-reviews`で管理者が承認すると`/plans/community`（みんなの企画）に掲載される。**フェーズ3bとして、1企画に複数ツールを連結できる仕組み（`plan_stages`テーブル新設）が未実装**。開発は`feature/phase3-user-plans`ブランチ＋Neonの`phase3-dev`ブランチ（本番と分離したDB）で行っており、本番への反映（マージ＋本番DBへのマイグレーション）はまだ済んでいない。詳細は`docs/handoff-2026-07-27-features.md`の「追記（2026-08-08 続き2）」参照。
+
 **ユーザー作成企画**（`/plans/new`）：ログインすれば誰でも作成可能。対応タイプはティア表・イベントトリガー型・連鎖型・ロールプレイ型・エスカレーション型・データ蓄積型・予想投票型の7種類、**全て編集機能あり**。公開範囲は`private`/`unlisted`の2択（`public`＝「みんなの企画」一覧は未実装）。
 
 **お気に入り・マイページ**（`/mypage`）：企画のお気に入り登録、自分が作った企画の一覧・編集・削除（ソフトデリート、`/admin/trash`から復元可）。

@@ -160,6 +160,7 @@ export function StringListPlanForm({
         >
           <option value="private">自分だけ</option>
           <option value="unlisted">リンクを知っている人だけ</option>
+          <option value="public">公開（審査後「みんなの企画」に掲載）</option>
         </select>
       </label>
 

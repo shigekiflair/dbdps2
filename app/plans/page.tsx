@@ -51,6 +51,9 @@ export default async function PlansPage() {
       </div>
 
       <div className="mb-5 text-right">
+        <a href="/plans/community" className="mr-4 text-xs text-bone-muted underline">
+          👥 みんなの企画を見る
+        </a>
         <a href="/ranking/plans" className="text-xs text-amber underline">
           🏆 人気企画ランキングを見る
         </a>

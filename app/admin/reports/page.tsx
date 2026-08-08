@@ -17,6 +17,9 @@ export default async function AdminReportsPage() {
       <div className="mb-1 flex items-center justify-between">
         <h1 className="text-lg font-medium text-bone">通報の確認</h1>
         <div className="flex gap-3 text-[11px] text-bone-muted">
+          <a href="/admin/plan-reviews" className="underline">
+            投稿企画の審査
+          </a>
           <a href="/admin/trash" className="underline">
             ゴミ箱
           </a>

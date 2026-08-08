@@ -632,3 +632,55 @@ npm run db:migrate
 
 - フェーズ3（ユーザー投稿型の複数ステージ企画）に進む場合、`plans`テーブルを「複数ステージ」に対応させる設計変更が必要（フェーズ0の棚卸しメモ参照）。プレイ数記録は`drawPlanResult`のようなステージ実行の起点に同様のフックを追加すれば流用できる見込み。
 - クリエイターランキング（フェーズ4）は、`lib/ranking.ts`と同じ正規化・重み付けの考え方を「企画単位」から「投稿者単位（`createdBy`でgroup by）」に変えるだけで作れる想定。
+
+---
+
+# 追記（2026-08-08 続き2）：投稿の公開範囲と審査フロー（フェーズ3a）
+
+## 背景
+
+フェーズ3（ユーザー投稿型の本格企画）は影響範囲が大きいため、2段階に分割することにした。
+
+- **3a（今回）**: 既存の単一ツール企画（抽選型・ターゲット指定型・エスカレーション型等、mypageからユーザーが既に作れる形式）を「みんなの企画」として公開できるようにする。審査フローを整備
+- **3b（次回以降）**: `plan_stages`テーブルを新設し、1企画に複数ツールを連結できるようにする本格拡張
+
+## 開発体制について
+
+3aと3bは、本番DBを直接汚さないよう **`feature/phase3-user-plans` ブランチ + Neonのブランチ機能(`phase3-dev`)** を使って開発している。ローカルの`.env.local`は開発中`phase3-dev`の接続文字列を指している状態（本番の接続文字列は作業者が別途メモに控えている）。**本番への反映は、機能完成後に`main`へマージし、`.env.local`を本番の接続文字列に戻したうえで`db:generate`/`db:migrate`を実行するタイミングで行う。**
+
+Vercel側のPreview環境変数をphase3-devに向ける設定は、Neon連携が`DATABASE_URL`を自動管理しているため通常の手順では変更できないことが判明。このため、開発中は`feature/phase3-user-plans`ブランチを**pushしない**（ローカルコミットのみに留める）運用にすることで、意図しないプレビューデプロイが本番DBに接続する事故を回避している。
+
+## DBスキーマ変更あり（マイグレーション必要、本番反映は完成後にまとめて行う）
+
+- `plan_review_status` enum（`draft` / `pending_review` / `approved` / `rejected`）を新設
+- `plans`テーブルに`review_status`カラムを追加（デフォルト`approved`。既存の運営キュレーション企画・既存のprivate/unlisted企画は無条件で審査不要のまま）
+
+## 実装内容
+
+- `visibility: "public"`を選んで企画を新規作成した場合のみ、`reviewStatus`が`pending_review`からスタートする（private/unlistedは従来通り審査不要）
+- 既にpublicで承認済みの企画を、後から編集しても再審査にはならない（内容改ざんへの対策は既存の通報機能`plan_reports`でカバーする方針。既知の制約として明記）
+- `/admin/plan-reviews`：審査待ち企画の一覧・承認/却下ボタン（新規ページ）
+- `/plans/community`：「みんなの企画」一覧。`visibility=public`かつ`reviewStatus=approved`のユーザー投稿企画のみ表示（新規ページ）
+- `/plans`一覧・`/admin/reports`から相互に導線を追加
+- `components/my-plan-card.tsx`：自分の企画一覧に「審査待ち」「却下（非公開）」バッジを表示
+
+## 変更/新規ファイル
+
+```
+db/schema.ts                                  ... plan_review_status enum + plans.review_status カラム追加
+lib/plans.ts                                  ... getCommunityPlans / getPendingReviewPlans / setPlanReviewStatus 追加、
+                                                    createUserPlan / updateUserPlan を審査フロー対応に修正
+app/admin/plan-reviews/page.tsx               ... 新規（審査待ち一覧の管理画面）
+app/admin/plan-reviews/actions.ts             ... 新規（承認/却下のサーバーアクション）
+app/admin/plan-reviews/plan-review-row.tsx    ... 新規（審査待ち企画1件分の行コンポーネント）
+app/admin/reports/page.tsx                    ... plan-reviewsへの導線を追加
+app/plans/community/page.tsx                  ... 新規（みんなの企画 一覧ページ）
+app/plans/page.tsx                            ... みんなの企画への導線を追加
+components/my-plan-card.tsx                   ... 審査ステータスバッジの表示を追加
+```
+
+## 次のセッションへの申し送り（フェーズ3b）
+
+- `plans`テーブルを直接拡張せず、新規`plan_stages`テーブルを追加する方針で設計合意済み（フェーズ0の棚卸しメモ参照）。既存の単一ステージ企画は「ステージ数1の特殊系」として扱うことで後方互換を保つ想定
+- 投稿フォーム（`app/plans/new`）は現状「1企画=1ツール」の作成フローしか無い。複数ステージの作成UIは、既存の`plan-builder`配下のフォーム群を「ステージ追加」の形で繰り返し呼べるように再設計する必要がある
+- `feature/phase3-user-plans`ブランチは3bの実装が終わるまでpushしない運用を継続する

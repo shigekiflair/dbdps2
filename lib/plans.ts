@@ -1,17 +1,58 @@
 import { db } from "@/db";
-import { plans } from "@/db/schema";
+import { plans, users } from "@/db/schema";
 import { eq, asc, desc, and, isNull, isNotNull } from "drizzle-orm";
 import { generateUniqueSlug } from "@/lib/slug";
 import { canViewPlan, canHostPlan } from "@/lib/permissions";
 
 export async function getPublishedPlans() {
   // 運営キュレーション企画のみ（createdByがnull）。ユーザー作成企画はここには出さず、
-  // mypageの「自分の企画」やPhase2で作る「みんなの企画」経由でのみ辿れるようにする
+  // mypageの「自分の企画」や「みんなの企画」(/plans/community)経由でのみ辿れるようにする
   return db
     .select()
     .from(plans)
     .where(and(eq(plans.isPublished, true), isNull(plans.createdBy), isNull(plans.deletedAt)))
     .orderBy(asc(plans.sortOrder));
+}
+
+/**
+ * 「みんなの企画」用: ユーザー作成企画のうち、公開設定(public)かつ審査承認済み(approved)のもの。
+ * 審査待ち(pending_review)・却下(rejected)はここには出さない（作成者本人にはmypageで見える）。
+ */
+export async function getCommunityPlans() {
+  return db
+    .select()
+    .from(plans)
+    .where(
+      and(
+        eq(plans.visibility, "public"),
+        eq(plans.reviewStatus, "approved"),
+        isNotNull(plans.createdBy),
+        isNull(plans.deletedAt)
+      )
+    )
+    .orderBy(desc(plans.createdAt));
+}
+
+/** 管理者用: 審査待ちの企画一覧（作成者名も一緒に返す） */
+export async function getPendingReviewPlans() {
+  return db
+    .select({
+      id: plans.id,
+      slug: plans.slug,
+      title: plans.title,
+      description: plans.description,
+      type: plans.type,
+      createdAt: plans.createdAt,
+      creatorName: users.name,
+    })
+    .from(plans)
+    .leftJoin(users, eq(plans.createdBy, users.id))
+    .where(and(eq(plans.reviewStatus, "pending_review"), isNull(plans.deletedAt)))
+    .orderBy(asc(plans.createdAt));
+}
+
+export async function setPlanReviewStatus(planId: string, status: "approved" | "rejected") {
+  await db.update(plans).set({ reviewStatus: status, updatedAt: new Date() }).where(eq(plans.id, planId));
 }
 
 export async function getPlanBySlug(slug: string) {
@@ -28,7 +69,8 @@ export async function getPlanById(planId: string) {
  * 閲覧権限を考慮したうえで企画を取得する。
  * - 運営キュレーション企画(createdBy=null): 常に閲覧可
  * - private: 作成者本人のみ
- * - unlisted / public: 誰でも閲覧可（Phase1ではpublicも一覧掲載はしないが閲覧自体は可）
+ * - unlisted / public: 誰でも閲覧可（publicでもreviewStatusがpending_review中は「みんなの企画」一覧には出ないが、
+ *   URLを直接知っていれば閲覧はできる。unlistedと同じ扱い）
  * - 削除済み(deletedAtあり): 誰からも見えない(getPlanBySlugの時点で除外済み)
  */
 export async function getViewablePlanBySlug(slug: string, viewerId: string | null) {
@@ -67,6 +109,9 @@ export async function createUserPlan(input: CreatePlanInput) {
       type: input.type,
       target: input.target,
       visibility: input.visibility,
+      // 公開(public)を選んだ場合のみ審査待ちからスタート。private/unlistedはそもそも
+      // 「みんなの企画」一覧に出ないので審査不要（approvedのままにしておく）
+      reviewStatus: input.visibility === "public" ? "pending_review" : "approved",
       poolConfig: input.poolConfig as any,
       createdBy: input.createdBy,
       isPublished: true, // ユーザー作成企画は作成時点で「公開」扱い(=visibilityで閲覧範囲を制御)
@@ -85,12 +130,20 @@ export async function updateUserPlan(
   if (!existing || !canHostPlan({ userId: actingUser.id, isAdmin: actingUser.isAdmin }, existing.createdBy)) {
     throw new Error("この企画を編集する権限がありません");
   }
+
+  // private/unlistedから新たにpublicへ変更した場合のみ審査待ちに戻す。
+  // 元々public(承認済み)のまま内容だけ編集した場合は、編集のたびに再審査にはしない
+  // （既知の制約: 承認後に不適切な内容へ差し替えられても自動では再審査にならない。
+  //   通報機能[plan_reports]で事後対応する運用でカバーする想定）
+  const becomingPublic = input.visibility === "public" && existing.visibility !== "public";
+
   await db
     .update(plans)
     .set({
       ...(input.title !== undefined ? { title: input.title } : {}),
       ...(input.description !== undefined ? { description: input.description } : {}),
       ...(input.visibility !== undefined ? { visibility: input.visibility } : {}),
+      ...(becomingPublic ? { reviewStatus: "pending_review" as const } : {}),
       ...(input.poolConfig !== undefined ? { poolConfig: input.poolConfig as any } : {}),
       updatedAt: new Date(),
     })
