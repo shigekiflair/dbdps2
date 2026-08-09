@@ -2,6 +2,7 @@ import { getCommunityPlans } from "@/lib/plans";
 import { getFavoriteSlugs } from "@/lib/favorites";
 import { getCurrentIdentityId } from "@/lib/identity";
 import { getGenreTagsForPlans } from "@/lib/tags";
+import { getAllTimePlayCounts, HALL_OF_FAME_THRESHOLD } from "@/lib/creator-ranking";
 import { PlanCard } from "@/components/plan-card";
 import { SiteHeader } from "@/components/site-header";
 
@@ -13,6 +14,7 @@ export default async function CommunityPlansPage() {
   const identityId = await getCurrentIdentityId();
   const [plans, favoriteSlugs] = await Promise.all([getCommunityPlans(), getFavoriteSlugs(identityId)]);
   const genreTagsByPlan = await getGenreTagsForPlans(plans.map((p) => p.id));
+  const allTimePlayCounts = await getAllTimePlayCounts(plans.map((p) => p.id));
   const favoriteSet = new Set(favoriteSlugs);
 
   return (
@@ -24,6 +26,9 @@ export default async function CommunityPlansPage() {
           <h1 className="text-lg font-medium text-bone">みんなの企画</h1>
           <p className="mt-1 text-xs text-bone-muted">
             ユーザーが投稿し、運営の承認を経て公開された企画です。
+            <a href="/ranking/creators" className="ml-2 text-amber underline">
+              🏆 クリエイターランキングを見る
+            </a>
           </p>
         </div>
         <a href="/plans/new" className="rounded-lg bg-blood px-3 py-1.5 text-xs font-medium text-[#FCEBEB]">
@@ -42,6 +47,7 @@ export default async function CommunityPlansPage() {
               key={p.slug}
               plan={{ ...p, genreTags: genreTagsByPlan.get(p.id) ?? [] }}
               favorited={favoriteSet.has(p.slug)}
+              rankBadge={(allTimePlayCounts.get(p.id) ?? 0) >= HALL_OF_FAME_THRESHOLD ? "👑殿堂入り" : undefined}
             />
           ))}
         </div>
