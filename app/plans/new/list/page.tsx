@@ -2,6 +2,10 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { StringListPlanForm } from "@/components/plan-builder/string-list-form";
 
+// このページはDBの最新状態(ユーザーの投稿・審査状況・お気に入り等)を表示するため、
+// ビルド時の静的生成対象にはせず、常にリクエスト時にレンダリングする
+export const dynamic = "force-dynamic";
+
 const VALID_TYPES = ["trigger_internal", "chain", "roleplay", "escalation", "data_accumulation", "betting"] as const;
 type ValidType = (typeof VALID_TYPES)[number];
 

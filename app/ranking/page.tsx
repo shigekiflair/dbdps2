@@ -3,6 +3,9 @@ import { getCurrentIdentityId } from "@/lib/identity";
 import { auth } from "@/auth";
 import { SiteHeader } from "@/components/site-header";
 
+// ランキングは常に最新の集計を表示すべきページなので、ビルド時の静的生成対象にはしない
+export const dynamic = "force-dynamic";
+
 export default async function RankingPage() {
   const [leaderboard, myUserId, session] = await Promise.all([
     getGlobalLeaderboard(50),

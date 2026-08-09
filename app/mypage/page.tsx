@@ -6,6 +6,10 @@ import { PlanCard } from "@/components/plan-card";
 import { MyPlanCard } from "@/components/my-plan-card";
 import { SiteHeader } from "@/components/site-header";
 
+// このページはDBの最新状態(ユーザーの投稿・審査状況・お気に入り等)を表示するため、
+// ビルド時の静的生成対象にはせず、常にリクエスト時にレンダリングする
+export const dynamic = "force-dynamic";
+
 export default async function MyPage() {
   const identityId = await getCurrentIdentityId();
   const session = await auth();

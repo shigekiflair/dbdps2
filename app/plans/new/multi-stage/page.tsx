@@ -2,6 +2,10 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { MultiStagePlanForm } from "@/components/plan-builder/multi-stage-form";
 
+// このページはDBの最新状態(ユーザーの投稿・審査状況・お気に入り等)を表示するため、
+// ビルド時の静的生成対象にはせず、常にリクエスト時にレンダリングする
+export const dynamic = "force-dynamic";
+
 export default async function NewMultiStagePlanPage() {
   const session = await auth();
   if (!session?.user?.id) redirect("/login?callbackUrl=/plans/new/multi-stage");

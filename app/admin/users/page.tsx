@@ -4,6 +4,10 @@ import { getAllUsers } from "@/lib/users";
 import { UserRow } from "./user-row";
 import { AdminNav } from "@/components/admin/admin-nav";
 
+// このページはDBの最新状態(ユーザーの投稿・審査状況・お気に入り等)を表示するため、
+// ビルド時の静的生成対象にはせず、常にリクエスト時にレンダリングする
+export const dynamic = "force-dynamic";
+
 export default async function AdminUsersPage() {
   const session = await auth();
   if (!session?.user?.isAdmin) redirect("/login?callbackUrl=/admin/users");

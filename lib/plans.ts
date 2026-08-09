@@ -10,8 +10,13 @@ import { getSiteSettings } from "@/lib/settings";
  * サイト設定(site_settings.requirePlanReview)がOFFの間は、公開企画も即座にapprovedになる
  * （まだ利用者が少ない立ち上げ期は、審査コストより即時掲載による投稿ハードルの低さを優先する運用）。
  */
-export async function shouldStartPendingReview(visibility: "private" | "unlisted" | "public"): Promise<boolean> {
-  if (visibility !== "public") return false;
+export async function shouldStartPendingReview(
+  visibility: "private" | "unlisted" | "public" | undefined
+): Promise<boolean> {
+  // visibilityが未指定の場合、DBスキーマ側のデフォルト値が"public"なので、
+  // ここでの判定もそれに合わせてundefinedを"public"として扱う
+  const resolved = visibility ?? "public";
+  if (resolved !== "public") return false;
   const settings = await getSiteSettings();
   return settings?.requirePlanReview ?? false;
 }

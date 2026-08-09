@@ -5,6 +5,10 @@ import { getAllTags, getGenreTagsForPlans } from "@/lib/tags";
 import { PlanFilterBar } from "@/components/plan-filter-bar";
 import { SiteHeader } from "@/components/site-header";
 
+// このページはDBの最新状態(ユーザーの投稿・審査状況・お気に入り等)を表示するため、
+// ビルド時の静的生成対象にはせず、常にリクエスト時にレンダリングする
+export const dynamic = "force-dynamic";
+
 export default async function PlansPage() {
   const identityId = await getCurrentIdentityId();
   const [plans, favoriteSlugs, genreTags] = await Promise.all([

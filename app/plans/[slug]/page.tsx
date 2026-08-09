@@ -80,7 +80,10 @@ export default async function PlanDetailPage({
       )}
 
       {stages.length > 0 ? (
-        <MultiStageRunner stages={stages} />
+        // getStagesForPlanの型は企画タイプ全種類を許容するが、実際にplan_stagesへ保存されるのは
+        // createMultiStagePlanAction側のバリデーションでchain/roleplay/escalation/data_accumulationの
+        // 4種類のみに制限されている。MultiStageRunner側の型はそれに合わせて絞ってあるため、ここでキャストする
+        <MultiStageRunner stages={stages as any} />
       ) : (
         <>
           {plan.type === "lottery" && pool?.source !== "character_build" && (
