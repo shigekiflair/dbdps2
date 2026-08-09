@@ -39,6 +39,18 @@ export default async function NewPlanPage() {
         </a>
       </div>
 
+      <div className="mb-5">
+        <a
+          href="/plans/new/multi-stage"
+          className="block rounded-lg border border-amber bg-ash p-4 hover:bg-ash2"
+        >
+          <p className="text-sm font-medium text-bone">🔗 複数ステージ企画（本格企画）</p>
+          <p className="mt-1 text-xs text-bone-muted">
+            連鎖・ロールプレイ・エスカレーション・データ蓄積を組み合わせて、1つの企画の中で順番に進めていく
+          </p>
+        </a>
+      </div>
+
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {STRING_LIST_TYPES.map((t) => (
           <a

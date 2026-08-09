@@ -3,6 +3,18 @@ import { plans, users } from "@/db/schema";
 import { eq, asc, desc, and, isNull, isNotNull } from "drizzle-orm";
 import { generateUniqueSlug } from "@/lib/slug";
 import { canViewPlan, canHostPlan } from "@/lib/permissions";
+import { getSiteSettings } from "@/lib/settings";
+
+/**
+ * 公開設定(public)で投稿/変更された企画が、審査待ち(pending_review)からスタートすべきか判定する。
+ * サイト設定(site_settings.requirePlanReview)がOFFの間は、公開企画も即座にapprovedになる
+ * （まだ利用者が少ない立ち上げ期は、審査コストより即時掲載による投稿ハードルの低さを優先する運用）。
+ */
+export async function shouldStartPendingReview(visibility: "private" | "unlisted" | "public"): Promise<boolean> {
+  if (visibility !== "public") return false;
+  const settings = await getSiteSettings();
+  return settings?.requirePlanReview ?? false;
+}
 
 export async function getPublishedPlans() {
   // 運営キュレーション企画のみ（createdByがnull）。ユーザー作成企画はここには出さず、
@@ -22,6 +34,29 @@ export async function getCommunityPlans() {
   return db
     .select()
     .from(plans)
+    .where(
+      and(
+        eq(plans.visibility, "public"),
+        eq(plans.reviewStatus, "approved"),
+        isNotNull(plans.createdBy),
+        isNull(plans.deletedAt)
+      )
+    )
+    .orderBy(desc(plans.createdAt));
+}
+
+/** 管理者用: 「みんなの企画」に現在掲載中の企画一覧（作成者名も一緒に返す。非表示化の管理画面用） */
+export async function getCommunityPlansForAdmin() {
+  return db
+    .select({
+      id: plans.id,
+      slug: plans.slug,
+      title: plans.title,
+      type: plans.type,
+      creatorName: users.name,
+    })
+    .from(plans)
+    .leftJoin(users, eq(plans.createdBy, users.id))
     .where(
       and(
         eq(plans.visibility, "public"),
@@ -109,9 +144,9 @@ export async function createUserPlan(input: CreatePlanInput) {
       type: input.type,
       target: input.target,
       visibility: input.visibility,
-      // 公開(public)を選んだ場合のみ審査待ちからスタート。private/unlistedはそもそも
-      // 「みんなの企画」一覧に出ないので審査不要（approvedのままにしておく）
-      reviewStatus: input.visibility === "public" ? "pending_review" : "approved",
+      // 公開(public)を選んだ場合のみ審査待ちの可能性がある（サイト設定次第。private/unlistedは
+      // そもそも「みんなの企画」一覧に出ないので審査不要＝approvedのままにしておく）
+      reviewStatus: (await shouldStartPendingReview(input.visibility)) ? "pending_review" : "approved",
       poolConfig: input.poolConfig as any,
       createdBy: input.createdBy,
       isPublished: true, // ユーザー作成企画は作成時点で「公開」扱い(=visibilityで閲覧範囲を制御)
@@ -131,11 +166,12 @@ export async function updateUserPlan(
     throw new Error("この企画を編集する権限がありません");
   }
 
-  // private/unlistedから新たにpublicへ変更した場合のみ審査待ちに戻す。
+  // private/unlistedから新たにpublicへ変更した場合のみ審査待ちに戻す可能性がある（サイト設定次第）。
   // 元々public(承認済み)のまま内容だけ編集した場合は、編集のたびに再審査にはしない
   // （既知の制約: 承認後に不適切な内容へ差し替えられても自動では再審査にならない。
   //   通報機能[plan_reports]で事後対応する運用でカバーする想定）
   const becomingPublic = input.visibility === "public" && existing.visibility !== "public";
+  const needsReview = becomingPublic && (await shouldStartPendingReview("public"));
 
   await db
     .update(plans)
@@ -143,7 +179,7 @@ export async function updateUserPlan(
       ...(input.title !== undefined ? { title: input.title } : {}),
       ...(input.description !== undefined ? { description: input.description } : {}),
       ...(input.visibility !== undefined ? { visibility: input.visibility } : {}),
-      ...(becomingPublic ? { reviewStatus: "pending_review" as const } : {}),
+      ...(needsReview ? { reviewStatus: "pending_review" as const } : {}),
       ...(input.poolConfig !== undefined ? { poolConfig: input.poolConfig as any } : {}),
       updatedAt: new Date(),
     })

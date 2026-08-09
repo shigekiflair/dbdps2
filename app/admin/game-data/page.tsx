@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { canManageGameData } from "@/lib/permissions";
 import { getAllCharactersAdmin, getAllPerksAdmin, getAllAddonsAdmin, getAllMapsAdmin } from "@/lib/game-data";
+import { AdminNav } from "@/components/admin/admin-nav";
 
 export default async function GameDataHubPage() {
   const session = await auth();
@@ -28,9 +29,16 @@ export default async function GameDataHubPage() {
 
   return (
     <main className="mx-auto max-w-2xl px-6 py-8">
-      <a href="/plans" className="mb-4 inline-block text-xs text-bone-muted">
-        ← 企画一覧へ
-      </a>
+      {/* game-dataはisCollaborator（管理者ではない協力者）もアクセスできる作りなので、
+          管理者専用の他メニューへの導線(通報・審査・サイト設定・ユーザー管理等)は
+          isAdminの人にだけ表示する */}
+      {session?.user?.isAdmin ? (
+        <AdminNav active="game-data" />
+      ) : (
+        <a href="/plans" className="mb-4 inline-block text-xs text-bone-muted">
+          ← 企画一覧へ
+        </a>
+      )}
       <h1 className="mb-1 text-lg font-medium text-bone">ゲームデータ管理</h1>
       <p className="mb-6 text-xs text-bone-muted">
         DBDのアップデートに合わせて、キラー・サバイバー・パーク・アドオン・マップを追加/編集できます。コラボキャラのパークが終了して共通パークになった場合は、パーク編集画面で「固有キャラ」を未選択にしてください。

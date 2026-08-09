@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { getAllUsers } from "@/lib/users";
 import { UserRow } from "./user-row";
+import { AdminNav } from "@/components/admin/admin-nav";
 
 export default async function AdminUsersPage() {
   const session = await auth();
@@ -11,9 +12,7 @@ export default async function AdminUsersPage() {
 
   return (
     <main className="mx-auto max-w-2xl px-6 py-8">
-      <a href="/plans" className="mb-4 inline-block text-xs text-bone-muted">
-        ← 企画一覧へ
-      </a>
+      <AdminNav active="users" />
       <h1 className="mb-1 text-lg font-medium text-bone">管理者の管理</h1>
       <p className="mb-6 text-xs text-bone-muted">
         ログインしたことのあるユーザー一覧です。管理者にすると、その人はどの企画のホスト操作（予想のお題作成・締切・正解確定）も、通報の確認・企画の削除もできるようになります。信頼できる人にだけ付与してください。

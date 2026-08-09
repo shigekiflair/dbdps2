@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { getDeletedPlans } from "@/lib/plans";
 import { TrashRow } from "./trash-row";
+import { AdminNav } from "@/components/admin/admin-nav";
 
 export default async function AdminTrashPage() {
   const session = await auth();
@@ -11,9 +12,7 @@ export default async function AdminTrashPage() {
 
   return (
     <main className="mx-auto max-w-2xl px-6 py-8">
-      <a href="/plans" className="mb-4 inline-block text-xs text-bone-muted">
-        ← 企画一覧へ
-      </a>
+      <AdminNav active="trash" />
       <h1 className="mb-1 text-lg font-medium text-bone">ゴミ箱</h1>
       <p className="mb-6 text-xs text-bone-muted">
         削除された企画（誤削除された場合はここから復元できます。管理者のみアクセスできます）。

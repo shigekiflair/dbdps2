@@ -267,6 +267,27 @@ export const planResults = pgTable("plan_results", {
 }));
 
 /**
+ * 複数ステージ企画(フェーズ3b)用。1つの企画(plans)の中に、複数のツールを順番に連結できるようにする。
+ * 既存の単一ステージ企画(plansテーブルに直接poolConfig等が入っているもの)はこのテーブルに行を持たない
+ * 「ステージ数1の特殊系」として扱い、plan_stagesに行があるかどうかで表示ロジックを分岐する。
+ * これにより既存の描画ロジック・データには一切手を加えず後方互換を保っている。
+ *
+ * MVPでは、既存の「文字列リスト駆動」の企画タイプ(chain/roleplay/escalation/data_accumulation)のみを
+ * ステージとしてサポートする。ティア表・タグ絞り込み抽選・ターゲット指定等の複雑な設定を要するタイプは
+ * 対象外（将来の拡張候補）。
+ */
+export const planStages = pgTable("plan_stages", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  planId: uuid("plan_id").notNull().references(() => plans.id, { onDelete: "cascade" }),
+  stageOrder: integer("stage_order").notNull(), // 0始まり
+  title: text("title").notNull(),
+  type: planTypeEnum("type").notNull(),
+  poolConfig: jsonb("pool_config"), // { customPool: string[], threshold?: number } 形式（既存の文字列リスト型と同じ）
+}, (t) => ({
+  planOrderUnique: uniqueIndex("plan_stages_plan_order_unique").on(t.planId, t.stageOrder),
+}));
+
+/**
  * 「実際に引く/実行する」操作(drawPlanResult等)の日次プレイ数カウンタ。
  * 1プレイ=1行のフルログにすると将来的にテーブルが肥大化し、トレンド計算のたびに
  * 大量行を集計することになるため、日付単位で件数だけを持つ軽量な集計テーブルにしている。
@@ -362,6 +383,19 @@ export const pointTransactions = pgTable("point_transactions", {
 /* =========================================================
    認証（Auth.js / @auth/drizzle-adapter）
    ========================================================= */
+
+/**
+ * サイト全体の運営設定（常に1行だけ存在する想定のシングルトンテーブル）。
+ * 例：「投稿企画の事前審査を必須にするか」のON/OFFを管理画面から切り替えられるようにする。
+ * サイトの知名度・利用者数に応じて、審査コストと安全性のバランスを運営が調整できるようにする狙い。
+ */
+export const siteSettings = pgTable("site_settings", {
+  id: text("id").primaryKey().default("singleton"),
+  // OFF（false）の間は、公開設定で投稿された企画も審査を経ずに即座に「みんなの企画」に掲載される。
+  // ON（true）にすると、フェーズ3aで実装した審査フロー（pending_review）が有効になる。
+  requirePlanReview: boolean("require_plan_review").default(false).notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
 
 export const users = pgTable("user", {
   id: uuid("id").defaultRandom().primaryKey(),

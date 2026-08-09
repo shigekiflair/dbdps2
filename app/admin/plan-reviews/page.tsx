@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { getPendingReviewPlans } from "@/lib/plans";
 import { PlanReviewRow } from "./plan-review-row";
+import { AdminNav } from "@/components/admin/admin-nav";
 
 export default async function AdminPlanReviewsPage() {
   const session = await auth();
@@ -11,20 +12,8 @@ export default async function AdminPlanReviewsPage() {
 
   return (
     <main className="mx-auto max-w-2xl px-6 py-8">
-      <a href="/plans" className="mb-4 inline-block text-xs text-bone-muted">
-        ← 企画一覧へ
-      </a>
-      <div className="mb-1 flex items-center justify-between">
-        <h1 className="text-lg font-medium text-bone">投稿企画の審査</h1>
-        <div className="flex gap-3 text-[11px] text-bone-muted">
-          <a href="/admin/reports" className="underline">
-            通報の確認
-          </a>
-          <a href="/admin/trash" className="underline">
-            ゴミ箱
-          </a>
-        </div>
-      </div>
+      <AdminNav active="plan-reviews" />
+      <h1 className="mb-1 text-lg font-medium text-bone">投稿企画の審査</h1>
       <p className="mb-6 text-xs text-bone-muted">
         ユーザーが「公開」設定で投稿した企画のうち、まだ「みんなの企画」に掲載していないものの一覧です（管理者のみアクセスできます）。
       </p>

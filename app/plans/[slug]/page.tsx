@@ -3,6 +3,8 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { characters, perks, items } from "@/db/schema";
 import { getViewablePlanBySlug } from "@/lib/plans";
+import { getStagesForPlan } from "@/lib/plan-stages";
+import { MultiStageRunner } from "@/components/multi-stage-runner";
 import { planTypeBadge } from "@/lib/plan-ui";
 import { getCurrentIdentityId } from "@/lib/identity";
 import { getProgress } from "@/lib/progress";
@@ -40,6 +42,7 @@ export default async function PlanDetailPage({
 
   const badge = planTypeBadge(plan.type);
   const pool = plan.poolConfig as any;
+  const stages = await getStagesForPlan(plan.id);
 
   return (
     <main className="mx-auto max-w-2xl px-6 py-8">
@@ -76,46 +79,52 @@ export default async function PlanDetailPage({
         </div>
       )}
 
-      {plan.type === "lottery" && pool?.source !== "character_build" && (
-        <LotteryTool
-          plan={{
-            slug: plan.slug,
-            target: plan.target,
-            inputFields: plan.inputFields as any,
-            defaultCount: (pool?.count as number) ?? 4,
-          }}
-        />
+      {stages.length > 0 ? (
+        <MultiStageRunner stages={stages} />
+      ) : (
+        <>
+          {plan.type === "lottery" && pool?.source !== "character_build" && (
+            <LotteryTool
+              plan={{
+                slug: plan.slug,
+                target: plan.target,
+                inputFields: plan.inputFields as any,
+                defaultCount: (pool?.count as number) ?? 4,
+              }}
+            />
+          )}
+
+          {pool?.source === "character_build" && <RandomSelectLoader />}
+
+          {plan.type === "chain" && <ChainTool missions={pool?.customPool ?? []} />}
+
+          {plan.type === "tracking" && pool?.mode === "gacha" && (
+            <PerkConquestLoader planId={plan.id} slug={plan.slug} pool={pool} />
+          )}
+          {plan.type === "tracking" && pool?.mode !== "gacha" && (
+            <TrackingToolLoader planId={plan.id} slug={plan.slug} pool={pool} />
+          )}
+
+          {plan.type === "roleplay" && <RoleplayTool items={pool?.customPool ?? []} />}
+
+          {plan.type === "data_accumulation" && (
+            <DataAccumulationLoader planId={plan.id} slug={plan.slug} pool={pool} />
+          )}
+
+          {plan.type === "target_pick" && <TargetPickTool plan={{ slug: plan.slug }} />}
+
+          {plan.type === "escalation" && (
+            <EscalationLoader planId={plan.id} slug={plan.slug} pool={pool} />
+          )}
+
+          {plan.type === "trigger_internal" && (
+            <TriggerTool plan={{ slug: plan.slug }} items={pool?.customPool ?? []} />
+          )}
+          {plan.type === "betting" && <BettingLoader slug={plan.slug} />}
+          {plan.type === "tier_list" && <TierListView poolConfig={plan.poolConfig as any} />}
+          {/* draft型はPhase5で追加 */}
+        </>
       )}
-
-      {pool?.source === "character_build" && <RandomSelectLoader />}
-
-      {plan.type === "chain" && <ChainTool missions={pool?.customPool ?? []} />}
-
-      {plan.type === "tracking" && pool?.mode === "gacha" && (
-        <PerkConquestLoader planId={plan.id} slug={plan.slug} pool={pool} />
-      )}
-      {plan.type === "tracking" && pool?.mode !== "gacha" && (
-        <TrackingToolLoader planId={plan.id} slug={plan.slug} pool={pool} />
-      )}
-
-      {plan.type === "roleplay" && <RoleplayTool items={pool?.customPool ?? []} />}
-
-      {plan.type === "data_accumulation" && (
-        <DataAccumulationLoader planId={plan.id} slug={plan.slug} pool={pool} />
-      )}
-
-      {plan.type === "target_pick" && <TargetPickTool plan={{ slug: plan.slug }} />}
-
-      {plan.type === "escalation" && (
-        <EscalationLoader planId={plan.id} slug={plan.slug} pool={pool} />
-      )}
-
-      {plan.type === "trigger_internal" && (
-        <TriggerTool plan={{ slug: plan.slug }} items={pool?.customPool ?? []} />
-      )}
-      {plan.type === "betting" && <BettingLoader slug={plan.slug} />}
-      {plan.type === "tier_list" && <TierListView poolConfig={plan.poolConfig as any} />}
-      {/* draft型はPhase5で追加 */}
 
       {(() => {
         const isOwner = plan.createdBy && plan.createdBy === viewerId;
@@ -131,6 +140,10 @@ export default async function PlanDetailPage({
             "target_pick",
             "tracking",
           ].includes(plan.type) || plan.type === "lottery";
+        // 複数ステージ企画は plan.poolConfig ではなく plan_stages にデータがあるため、
+        // 既存の編集フォーム（plan.poolConfigを直接編集する作り）に繋げると壊れる。
+        // MVPでは複数ステージ企画の編集UIは未実装なので、編集リンク自体を出さない。
+        const canEdit = isEditableType && stages.length === 0;
         if (!isOwner && !isAdmin) return null;
 
         return (
@@ -146,7 +159,7 @@ export default async function PlanDetailPage({
             ) : (
               <>この企画は運営が用意したものです。管理者アカウントで編集できます。</>
             )}
-            {isEditableType && (
+            {canEdit && (
               <a href={`/plans/${plan.slug}/edit`} className="ml-2 underline">
                 編集する
               </a>
