@@ -3,10 +3,11 @@ import { getOpenReports } from "@/lib/reports";
 import { UserNav } from "@/components/user-nav";
 import { AdminMenu } from "@/components/admin-menu";
 
-type ActivePage = "plans" | "mypage" | "ranking";
+type ActivePage = "plans" | "mypage" | "ranking" | "builds";
 
 const NAV_ITEMS: { page: ActivePage; href: string; label: string }[] = [
   { page: "plans", href: "/plans", label: "企画一覧" },
+  { page: "builds", href: "/builds", label: "みんなの構成" },
   { page: "ranking", href: "/ranking", label: "ランキング" },
   { page: "mypage", href: "/mypage", label: "マイページ" },
 ];

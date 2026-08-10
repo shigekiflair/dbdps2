@@ -1,4 +1,4 @@
-# Profile bio/icon + admin menu fix
+# Builds feature: share & rate recommended perk builds (Tabelog-style)
 
 ## 今回はスキーマ変更があります
 
@@ -14,25 +14,31 @@ npm run build
 
 ## 内容
 
-1. **管理メニューの修正**：ヘッダーの「管理メニュー」ドロップダウン・スマホ版ハンバーガーメニューに、
-   抜けていた「サイト設定」「投稿企画の審査」を追加
-2. **プロフィール拡充**：`/mypage`で自己紹介文（bio、200文字）とアイコン画像URLを編集できるように。
-   `/creators/[id]`・企画カードにも反映
+- `/builds`：ランディング（キラー/サバイバーを選ぶ入口）
+- `/builds/killer` → `/builds/killer/[characterId]`：キラーはキャラクターごとの構成一覧（星評価順）
+- `/builds/survivor`：サバイバーはキャラクター区別なしの構成一覧（星評価順）
+- `/builds/new`：投稿フォーム（要ログイン。タイトル・説明必須、パーク最大4つ・アイテム・アドオン最大2つは任意）
+- `/builds/[buildId]`：詳細ページ。5段階の星評価（ログイン不要）
+- ヘッダーナビに「みんなの構成」を追加
 
 ## 変更/新規ファイル一覧
 
 ```
-db/schema.ts                         ... usersテーブルにbio・custom_icon_urlカラムを追加
-lib/users.ts                         ... bio/アイコン更新関数を追加、既存の取得関数を拡張
-app/mypage/actions.ts                ... bio/アイコン更新アクションを追加
-app/mypage/profile-extra-form.tsx    ... 新規（bio・アイコン編集フォーム）
-app/mypage/page.tsx                  ... ProfileExtraFormを組み込み
-app/creators/[id]/page.tsx           ... bio表示、アイコンの優先順位を変更
-components/plan-card.tsx             ... 投稿者表示に小さいアイコンを追加
-components/admin-menu.tsx            ... 「サイト設定」「投稿企画の審査」へのリンクを追加
-components/site-header.tsx           ... スマホ版メニューにも同上を追加
-docs/handoff-2026-07-27-features.md  ... 今回の変更内容を追記
-docs/project-summary-JP.md           ... 「企画リスト整理と定義スキーマ.md」の更新版（下記の注意を参照）
+db/schema.ts                                    ... builds・build_ratingsテーブルを新設
+lib/builds.ts                                    ... 新規（構成のCRUD・評価・集計ロジック）
+app/builds/actions.ts                            ... 新規（投稿・評価・削除のサーバーアクション）
+app/builds/star-rating.tsx                       ... 新規（星評価の表示・入力コンポーネント）
+app/builds/page.tsx                              ... 新規（ランディング）
+app/builds/killer/page.tsx                       ... 新規（キラーキャラクター選択）
+app/builds/killer/[characterId]/page.tsx         ... 新規（キラー構成一覧）
+app/builds/survivor/page.tsx                     ... 新規（サバイバー構成一覧）
+app/builds/new/build-form.tsx                    ... 新規（投稿フォーム本体）
+app/builds/new/page.tsx                          ... 新規（投稿ページ）
+app/builds/[buildId]/page.tsx                    ... 新規（詳細ページ）
+app/builds/[buildId]/delete-build-button.tsx     ... 新規（削除ボタン）
+components/site-header.tsx                       ... ナビに「みんなの構成」を追加
+docs/handoff-2026-07-27-features.md              ... 今回の変更内容を追記
+docs/project-summary-JP.md                       ... 「企画リスト整理と定義スキーマ.md」の更新版（下記の注意を参照）
 ```
 
 ## 重要：docs/project-summary-JP.md の扱いについて
@@ -43,7 +49,7 @@ docs/project-summary-JP.md           ... 「企画リスト整理と定義スキ
 
 ## 適用手順
 
-1. 上記ファイルを、`main`ブランチのローカルフォルダの対応するパスに上書き・追加してください（zipの中はプロジェクトと同じフォルダ構造です。新規ファイルは1つです）
+1. 上記ファイルを、`main`ブランチのローカルフォルダの対応するパスに上書き・追加してください（zipの中はプロジェクトと同じフォルダ構造です。新規ファイルが多いですが、全て新しいフォルダ`app/builds/`配下に収まっています）
 2. スキーマ変更を反映
 
    ```bash
@@ -63,13 +69,17 @@ docs/project-summary-JP.md           ... 「企画リスト整理と定義スキ
    npm run test
    npm run smoke -- https://dbdps2.vercel.app
    git add .
-   git commit -m "管理メニューの抜け漏れ修正、プロフィールにbio・アイコンURLを追加"
+   git commit -m "みんなのおすすめ構成シェア機能を追加"
    git push
    ```
 
 ## 動作確認ポイント
 
-- ヘッダーの「管理メニュー」を開き、「サイト設定」「投稿企画の審査」が追加されているか確認
-- `/mypage`でアイコンURL（例：自分のTwitchアイコン画像のURL）と自己紹介文を入力して保存 → 反映されるか確認
-- `/creators/[id]`で自己紹介文とアイコンが表示されるか確認
-- `/plans/community`の企画カードの投稿者表示に、小さいアイコンが表示されるか確認
+- ヘッダーに「みんなの構成」が追加されているか確認
+- `/builds` → `/builds/killer` → 適当なキラーを選ぶ → 「+構成を投稿する」から投稿できるか確認
+  （パークを4つまで選べるか、選んだキラー専用のアドオンだけが選択肢に出るか）
+- `/builds/survivor` から投稿し、アイテムを選んだら、そのアイテム専用のアドオンだけが選択肢に
+  切り替わるか確認
+- 投稿後、詳細ページで星をクリックして評価できるか確認（ログインしていなくても評価できるはずです）
+- 一覧ページで星評価の高い順に並んでいるか確認
+- 投稿者本人（または管理者）でログインした状態で、詳細ページから削除できるか確認

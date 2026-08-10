@@ -323,6 +323,40 @@ export const planFavorites = pgTable("plan_favorites", {
   uniquePerUserPlan: uniqueIndex("plan_favorites_user_plan_unique").on(t.planId, t.userId),
 }));
 
+/**
+ * みんなのおすすめ構成シェア（食べログ的な星評価付きビルド共有）。
+ * キラーはキャラクターごとにアドオン・固有能力との相性が異なるため、キャラクター単位で分ける。
+ * サバイバーは見た目以外の性能差が無い（パーク/アイテム/アドオンは全員共通）ため、
+ * キャラクターの区別をしない1つの一覧にまとめる（characterIdはkillerの時だけ必須）。
+ */
+export const builds = pgTable("builds", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  role: characterRoleEnum("role").notNull(), // killer / survivor
+  characterId: uuid("character_id").references(() => characters.id), // killerの時のみ必須（アプリ側で担保）
+  title: text("title").notNull(),
+  description: text("description").notNull(), // 立ち回りの方針・使い方の説明
+  perkIds: jsonb("perk_ids"), // 最大4つ、パークID配列（任意）
+  itemId: uuid("item_id").references(() => items.id), // サバイバー用アイテム（任意、killerでは未使用）
+  addonIds: jsonb("addon_ids"), // 最大2つ、アドオンID配列（任意。killerの固有能力用 or サバイバーのアイテム用）
+  createdBy: uuid("created_by").notNull().references(() => users.id, { onDelete: "cascade" }),
+  // ソフトデリート。通報を受けて非表示にする場合や本人削除に対応
+  deletedAt: timestamp("deleted_at", { mode: "date" }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+/** 1人1票の星評価（1〜5）。あとから変更可能（同じユーザーが再評価したら上書き） */
+export const buildRatings = pgTable("build_ratings", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  buildId: uuid("build_id").notNull().references(() => builds.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").notNull(), // 匿名Cookie IDまたは実ユーザーID（お気に入り機能と同じ考え方）
+  score: integer("score").notNull(), // 1〜5
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (t) => ({
+  uniquePerUserBuild: uniqueIndex("build_ratings_user_build_unique").on(t.buildId, t.userId),
+}));
+
 /** ユーザー作成企画の通報。公開機能(Phase2)を作る前の最低限のモデレーション手段として先に用意しておく */
 export const planReports = pgTable("plan_reports", {
   id: uuid("id").defaultRandom().primaryKey(),
