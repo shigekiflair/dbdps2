@@ -85,12 +85,24 @@ function SlotPicker({
         <p className="text-[11px] text-bone-muted">選べる項目がありません。</p>
       ) : (
         <>
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={`${label}を検索…`}
-            className="mb-2 w-full max-w-[240px] rounded-md border border-[#2C2C2A] bg-ash2 px-3 py-1.5 text-xs text-bone placeholder:text-bone-muted"
-          />
+          <div className="relative mb-2 w-full max-w-[240px]">
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={`${label}を検索…`}
+              className="w-full rounded-md border border-[#2C2C2A] bg-ash2 px-3 py-1.5 pr-7 text-xs text-bone placeholder:text-bone-muted"
+            />
+            {query.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setQuery("")}
+                aria-label="検索文字をクリア"
+                className="absolute right-1.5 top-1/2 flex h-4 w-4 -translate-y-1/2 items-center justify-center rounded-full text-bone-muted hover:text-bone"
+              >
+                ×
+              </button>
+            )}
+          </div>
           <div className="flex max-h-48 flex-wrap gap-1.5 overflow-y-auto rounded-md border border-[#2C2C2A] bg-ash2 p-2">
             {filtered.length === 0 ? (
               <p className="px-1 py-2 text-[11px] text-bone-muted">「{query}」に一致する項目がありません</p>
