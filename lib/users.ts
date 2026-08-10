@@ -3,14 +3,24 @@ import { users } from "@/db/schema";
 import { eq, desc, inArray } from "drizzle-orm";
 
 const DISPLAY_NAME_MAX_LENGTH = 30;
+const BIO_MAX_LENGTH = 200;
 
 /** 企画一覧などで、複数の投稿者情報を一括取得するためのヘルパー（N+1を避けるため） */
 export async function getCreatorsByIds(userIds: string[]) {
-  const map = new Map<string, { id: string; name: string | null; isVerifiedCreator: boolean }>();
+  const map = new Map<
+    string,
+    { id: string; name: string | null; isVerifiedCreator: boolean; image: string | null; customIconUrl: string | null }
+  >();
   if (userIds.length === 0) return map;
   const uniqueIds = Array.from(new Set(userIds));
   const rows = await db
-    .select({ id: users.id, name: users.name, isVerifiedCreator: users.isVerifiedCreator })
+    .select({
+      id: users.id,
+      name: users.name,
+      isVerifiedCreator: users.isVerifiedCreator,
+      image: users.image,
+      customIconUrl: users.customIconUrl,
+    })
     .from(users)
     .where(inArray(users.id, uniqueIds));
   for (const row of rows) map.set(row.id, row);
@@ -85,6 +95,8 @@ export async function getCreatorProfile(userId: string) {
       id: users.id,
       name: users.name,
       image: users.image,
+      customIconUrl: users.customIconUrl,
+      bio: users.bio,
       isVerifiedCreator: users.isVerifiedCreator,
       youtubeUrl: users.youtubeUrl,
       twitchUrl: users.twitchUrl,
@@ -95,6 +107,28 @@ export async function getCreatorProfile(userId: string) {
     .from(users)
     .where(eq(users.id, userId));
   return rows[0] ?? null;
+}
+
+/** 自己紹介文(bio)を本人が変更する。200文字まで、空欄で保存すると消せる */
+export async function updateBio(userId: string, bio: string): Promise<{ error?: string }> {
+  const trimmed = bio.trim();
+  if (trimmed.length > BIO_MAX_LENGTH) {
+    return { error: `自己紹介文は${BIO_MAX_LENGTH}文字以内にしてください` };
+  }
+  await db.update(users).set({ bio: trimmed.length > 0 ? trimmed : null }).where(eq(users.id, userId));
+  return {};
+}
+
+/**
+ * アイコン画像のURLを本人が変更する（ファイルアップロードではなく、既にどこかにホストされている
+ * 画像のURLを貼ってもらう形。ファイルストレージ[Vercel Blob等]の追加導入コストを避けるため）。
+ * OAuthログイン由来のimage列は触らず、優先表示用の別カラムに保存する。
+ */
+export async function updateCustomIconUrl(userId: string, url: string): Promise<{ error?: string }> {
+  const result = sanitizeUrl(url);
+  if (!result.skip && !result.valid) return { error: "URLは http:// または https:// から始めてください" };
+  await db.update(users).set({ customIconUrl: result.skip ? undefined : result.value }).where(eq(users.id, userId));
+  return {};
 }
 
 /**

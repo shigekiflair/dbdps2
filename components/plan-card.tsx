@@ -3,7 +3,7 @@ import { planTypeBadge } from "@/lib/plan-ui";
 import { FavoriteButton } from "./favorite-button";
 
 type GenreTag = { id: string; slug: string; label: string; color: string | null };
-type Creator = { id: string; name: string | null; isVerifiedCreator: boolean };
+type Creator = { id: string; name: string | null; isVerifiedCreator: boolean; image?: string | null; customIconUrl?: string | null };
 
 type PlanCardData = {
   slug: string;
@@ -45,7 +45,18 @@ export function PlanCard({
       <p className="mt-2 text-sm font-medium text-bone">{plan.title}</p>
       <p className="mt-1 line-clamp-2 text-xs text-bone-muted">{plan.description}</p>
       {creator && (
-        <Link href={`/creators/${creator.id}`} className="mt-1 inline-block text-[10px] text-bone-muted underline">
+        <Link
+          href={`/creators/${creator.id}`}
+          className="mt-1 flex items-center gap-1 text-[10px] text-bone-muted underline"
+        >
+          {(creator.customIconUrl || creator.image) && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={creator.customIconUrl || creator.image || undefined}
+              alt=""
+              className="h-4 w-4 rounded-full border border-[#2C2C2A]"
+            />
+          )}
           投稿者：{creator.name ?? "匿名クリエイター"}
           {creator.isVerifiedCreator && <span className="ml-0.5 text-amber">✓</span>}
         </Link>

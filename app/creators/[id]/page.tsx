@@ -35,15 +35,16 @@ export default async function CreatorProfilePage({ params }: { params: Promise<{
   const favoriteSet = new Set(favoriteSlugs);
 
   const links = SOCIAL_LINKS.filter((l) => profile[l.key]);
+  const avatarSrc = profile.customIconUrl || profile.image;
 
   return (
     <main className="mx-auto max-w-5xl px-6 py-8">
       <SiteHeader active="plans" />
 
-      <div className="mb-6 flex items-center gap-4">
-        {profile.image && (
+      <div className="mb-2 flex items-center gap-4">
+        {avatarSrc && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={profile.image} alt="" className="h-14 w-14 rounded-full border border-[#2C2C2A]" />
+          <img src={avatarSrc} alt="" className="h-14 w-14 rounded-full border border-[#2C2C2A]" />
         )}
         <div>
           <h1 className="flex items-center gap-1.5 text-lg font-medium text-bone">
@@ -57,6 +58,8 @@ export default async function CreatorProfilePage({ params }: { params: Promise<{
           <p className="mt-1 text-xs text-bone-muted">投稿企画 {myPlans.length}件</p>
         </div>
       </div>
+
+      {profile.bio && <p className="mb-6 whitespace-pre-line text-xs text-bone">{profile.bio}</p>}
 
       {links.length > 0 && (
         <div className="mb-8 flex flex-wrap gap-2">

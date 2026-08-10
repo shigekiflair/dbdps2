@@ -76,6 +76,12 @@ export async function SiteHeader({ active }: { active?: ActivePage }) {
             )}
             {session?.user?.isAdmin && (
               <>
+                <a href="/admin/settings" className="block rounded-md px-3 py-2 text-xs text-bone hover:bg-ash">
+                  サイト設定
+                </a>
+                <a href="/admin/plan-reviews" className="block rounded-md px-3 py-2 text-xs text-bone hover:bg-ash">
+                  投稿企画の審査
+                </a>
                 <a href="/admin/reports" className="block rounded-md px-3 py-2 text-xs text-[#ff8080] hover:bg-ash">
                   通報の確認{openReports.length > 0 ? `（${openReports.length}）` : ""}
                 </a>

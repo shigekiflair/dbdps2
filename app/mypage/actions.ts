@@ -2,7 +2,7 @@
 
 import { auth } from "@/auth";
 import { deleteUserPlan } from "@/lib/plans";
-import { updateDisplayName, updateSocialLinks, type SocialLinksInput } from "@/lib/users";
+import { updateDisplayName, updateSocialLinks, updateBio, updateCustomIconUrl, type SocialLinksInput } from "@/lib/users";
 
 export async function deleteMyPlan(planId: string): Promise<{ error?: string }> {
   const session = await auth();
@@ -38,5 +38,29 @@ export async function updateMySocialLinks(input: SocialLinksInput): Promise<{ er
   } catch (err) {
     console.error(err);
     return { error: "リンクの更新に失敗しました。" };
+  }
+}
+
+export async function updateMyBio(bio: string): Promise<{ error?: string }> {
+  const session = await auth();
+  if (!session?.user?.id) return { error: "ログインが必要です" };
+
+  try {
+    return await updateBio(session.user.id, bio);
+  } catch (err) {
+    console.error(err);
+    return { error: "自己紹介文の更新に失敗しました。" };
+  }
+}
+
+export async function updateMyIconUrl(url: string): Promise<{ error?: string }> {
+  const session = await auth();
+  if (!session?.user?.id) return { error: "ログインが必要です" };
+
+  try {
+    return await updateCustomIconUrl(session.user.id, url);
+  } catch (err) {
+    console.error(err);
+    return { error: "アイコンの更新に失敗しました。" };
   }
 }

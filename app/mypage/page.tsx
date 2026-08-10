@@ -8,6 +8,7 @@ import { MyPlanCard } from "@/components/my-plan-card";
 import { SiteHeader } from "@/components/site-header";
 import { DisplayNameForm } from "./display-name-form";
 import { SocialLinksForm } from "./social-links-form";
+import { ProfileExtraForm } from "./profile-extra-form";
 
 // このページはDBの最新状態(ユーザーの投稿・審査状況・お気に入り等)を表示するため、
 // ビルド時の静的生成対象にはせず、常にリクエスト時にレンダリングする
@@ -32,6 +33,13 @@ export default async function MyPage() {
       </p>
 
       {session?.user?.id && <DisplayNameForm initialName={session.user.name ?? null} />}
+      {session?.user?.id && (
+        <ProfileExtraForm
+          initialBio={profile?.bio ?? null}
+          initialIconUrl={profile?.customIconUrl ?? null}
+          fallbackImage={session.user.image ?? null}
+        />
+      )}
       {session?.user?.id && (
         <SocialLinksForm
           initialLinks={{

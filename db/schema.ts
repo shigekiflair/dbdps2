@@ -421,6 +421,13 @@ export const users = pgTable("user", {
   xUrl: text("x_url"),
   instagramUrl: text("instagram_url"),
   otherUrl: text("other_url"),
+  // プロフィールの自己紹介文（200文字まで）。「どんな人か・何をやっているか」が
+  // 表示名だけでは伝わらないという要望を受けて追加
+  bio: text("bio"),
+  // OAuthログイン(Twitch/Google)由来のアバター画像(image列)を上書きしたい場合の任意URL。
+  // image列自体は next-auth のアダプターが同期管理しているため、ユーザーが直接編集すると
+  // 次回ログイン時に上書きされてしまう可能性がある。そのため触らず、優先表示用の別カラムを用意した
+  customIconUrl: text("custom_icon_url"),
 });
 
 export const accounts = pgTable(

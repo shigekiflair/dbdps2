@@ -858,3 +858,41 @@ READMEファイルなど、私（Claude）が新規作成するドキュメン�
 - SNSリンクの妥当性チェックは「http(s)で始まっているか」のみ。実際にそのURLが本人のアカウントか
   どうかまでは検証していない（悪意ある偽リンクの入力自体は技術的に可能。認定バッジと組み合わせて、
   認定済みアカウントのリンクだけを信頼する運用を想定）
+
+---
+
+# 追記（2026-08-09 続き6）：管理メニューの抜け漏れ修正 + プロフィール拡充（bio・アイコン）
+
+## 管理メニューの抜け漏れ修正
+
+フェーズ3c（サイト設定）・3a（投稿企画の審査）を追加した際、`/admin/*`ページ側の共通ナビ
+（`components/admin/admin-nav.tsx`）には追加していたが、ヘッダーの「管理メニュー」ドロップダウン
+（`components/admin-menu.tsx`、デスクトップ用）とハンバーガーメニュー（`components/site-header.tsx`、
+スマホ用）には反映し忘れていた。両方に「サイト設定」「投稿企画の審査」へのリンクを追加した。
+
+**教訓**：管理者向けの新規ページを追加する際は、`admin-nav.tsx`（admin配下ページ内の相互リンク）
+だけでなく、`admin-menu.tsx`・`site-header.tsx`（サイト全体のヘッダーからの入り口）の計3箇所
+すべてに追加する必要がある。
+
+## DBスキーマ変更あり（マイグレーション必要）
+
+`users`テーブルに以下を追加：
+- `bio`（text、nullable）：自己紹介文（200文字まで）
+- `custom_icon_url`（text、nullable）：アイコン画像のURL（OAuthログイン由来の`image`列とは別。
+  `image`列はnext-authのアダプターが同期管理しているため、ユーザーが直接編集すると次回ログイン時に
+  上書きされる可能性がある。そのため触らず、優先表示用の別カラムを新設した。表示時は
+  `customIconUrl || image` の優先順位）
+
+## 実装内容
+
+- `lib/users.ts`：`updateBio`・`updateCustomIconUrl`を追加。`getCreatorProfile`・
+  `getCreatorsByIds`に`bio`/`customIconUrl`/`image`を含めるよう拡張
+- `/mypage`：`profile-extra-form.tsx`（新規）でアイコンURL・自己紹介文を編集できるように
+- `/creators/[id]`：自己紹介文の表示、アイコンの優先順位を`customIconUrl || image`に変更
+- `components/plan-card.tsx`：投稿者表示に小さいアイコン画像を追加（なりすまし判別をより分かりやすく）
+
+## 既知の制約
+
+- アイコンはファイルアップロードではなく、URL貼り付け方式（Vercel Blob等のストレージサービス
+  導入コストを避けるため）。ユーザーは自分でどこかに画像をホストする必要がある
+  （例：Twitchのプロフィール画像URLをコピーする等）
