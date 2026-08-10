@@ -25,10 +25,6 @@ export default async function BuildsKillerCharacterListPage() {
             href={`/builds/killer/${k.id}`}
             className="rounded-card border border-[#2C2C2A] bg-ash p-4 text-center hover:border-amber"
           >
-            {k.iconUrl && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={k.iconUrl} alt="" className="mx-auto mb-2 h-12 w-12 rounded-full border border-[#2C2C2A]" />
-            )}
             <p className="text-xs text-bone">{k.name}</p>
           </a>
         ))}

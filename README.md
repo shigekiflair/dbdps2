@@ -1,85 +1,41 @@
-# Builds feature: share & rate recommended perk builds (Tabelog-style)
-
-## 今回はスキーマ変更があります
-
-`main`ブランチで直接作業してください。
-
-```bash
-npm run db:generate
-npm run db:migrate
-npm run build
-```
-
-`npm run build`が通ることを確認してから、いつものデプロイフローに進んでください。
+# Builds fix 1: image 404s, search, game-style slot UI
 
 ## 内容
 
-- `/builds`：ランディング（キラー/サバイバーを選ぶ入口）
-- `/builds/killer` → `/builds/killer/[characterId]`：キラーはキャラクターごとの構成一覧（星評価順）
-- `/builds/survivor`：サバイバーはキャラクター区別なしの構成一覧（星評価順）
-- `/builds/new`：投稿フォーム（要ログイン。タイトル・説明必須、パーク最大4つ・アイテム・アドオン最大2つは任意）
-- `/builds/[buildId]`：詳細ページ。5段階の星評価（ログイン不要）
-- ヘッダーナビに「みんなの構成」を追加
+- `app/builds/killer/page.tsx`：存在しない画像への参照を削除（404エラーの解消）
+- `app/builds/new/build-form.tsx`：パーク・アドオン選択に検索ボックス＋DBD風のスロットUIを追加
 
-## 変更/新規ファイル一覧
+## 重要：キャラ/パーク/アドオンの画像はまだシステムに存在しません
 
-```
-db/schema.ts                                    ... builds・build_ratingsテーブルを新設
-lib/builds.ts                                    ... 新規（構成のCRUD・評価・集計ロジック）
-app/builds/actions.ts                            ... 新規（投稿・評価・削除のサーバーアクション）
-app/builds/star-rating.tsx                       ... 新規（星評価の表示・入力コンポーネント）
-app/builds/page.tsx                              ... 新規（ランディング）
-app/builds/killer/page.tsx                       ... 新規（キラーキャラクター選択）
-app/builds/killer/[characterId]/page.tsx         ... 新規（キラー構成一覧）
-app/builds/survivor/page.tsx                     ... 新規（サバイバー構成一覧）
-app/builds/new/build-form.tsx                    ... 新規（投稿フォーム本体）
-app/builds/new/page.tsx                          ... 新規（投稿ページ）
-app/builds/[buildId]/page.tsx                    ... 新規（詳細ページ）
-app/builds/[buildId]/delete-build-button.tsx     ... 新規（削除ボタン）
-components/site-header.tsx                       ... ナビに「みんなの構成」を追加
-docs/handoff-2026-07-27-features.md              ... 今回の変更内容を追記
-docs/project-summary-JP.md                       ... 「企画リスト整理と定義スキーマ.md」の更新版（下記の注意を参照）
-```
+詳細は `docs/handoff-2026-07-27-features.md` の「追記（2026-08-09 続き8）」を参照してください。
+画像を用意する際はDBD（Behaviour Interactive社）の著作物のため、権利的に問題のない形で
+運営側で用意・アップロードする必要があります。
 
-## 重要：docs/project-summary-JP.md の扱いについて
+## 適用方法
 
-1. `docs/project-summary-JP.md` の中身を全選択してコピー
-2. ローカルの `docs/企画リスト整理と定義スキーマ.md`（既存の正しい名前のファイル）を開き、中身を今コピーした内容で置き換えて保存
-3. `docs/project-summary-JP.md` は削除してOKです
+スキーマ変更は無いので `db:generate` / `db:migrate` は不要です。
 
-## 適用手順
-
-1. 上記ファイルを、`main`ブランチのローカルフォルダの対応するパスに上書き・追加してください（zipの中はプロジェクトと同じフォルダ構造です。新規ファイルが多いですが、全て新しいフォルダ`app/builds/`配下に収まっています）
-2. スキーマ変更を反映
-
-   ```bash
-   npm run db:generate
-   npm run db:migrate
-   ```
-
-3. ビルドが通るか確認（必須）
+1. 2ファイルを上書きしてください
+2. `docs/project-summary-JP.md` の中身を、いつも通りローカルの `docs/企画リスト整理と定義スキーマ.md` にコピーして反映してください
+3. ビルド確認
 
    ```bash
    npm run build
    ```
 
-4. 成功したら、通常のデプロイフロー
+4. 成功したら通常のデプロイフロー
 
    ```bash
    npm run test
    npm run smoke -- https://dbdps2.vercel.app
    git add .
-   git commit -m "みんなのおすすめ構成シェア機能を追加"
+   git commit -m "構成シェア機能: 画像404を解消、検索とスロットUIを追加"
    git push
    ```
 
 ## 動作確認ポイント
 
-- ヘッダーに「みんなの構成」が追加されているか確認
-- `/builds` → `/builds/killer` → 適当なキラーを選ぶ → 「+構成を投稿する」から投稿できるか確認
-  （パークを4つまで選べるか、選んだキラー専用のアドオンだけが選択肢に出るか）
-- `/builds/survivor` から投稿し、アイテムを選んだら、そのアイテム専用のアドオンだけが選択肢に
-  切り替わるか確認
-- 投稿後、詳細ページで星をクリックして評価できるか確認（ログインしていなくても評価できるはずです）
-- 一覧ページで星評価の高い順に並んでいるか確認
-- 投稿者本人（または管理者）でログインした状態で、詳細ページから削除できるか確認
+- `/builds/killer` を開き、コンソールに404エラーが出なくなっているか確認
+- `/builds/new?role=killer&characterId=...` を開き、パークの検索ボックスで絞り込めるか確認
+- パークを選ぶと、上部の「スロット」枠にその名前が入るか確認（×ボタンで外せるか）
+- 最大4つ選んだ状態で、5つ目を選ぼうとすると選択できなくなっている（disabled表示）か確認
