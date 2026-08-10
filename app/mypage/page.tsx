@@ -1,10 +1,13 @@
 import { getFavoritePlans } from "@/lib/favorites";
 import { getUserPlans } from "@/lib/plans";
 import { getCurrentIdentityId } from "@/lib/identity";
+import { getCreatorProfile } from "@/lib/users";
 import { auth } from "@/auth";
 import { PlanCard } from "@/components/plan-card";
 import { MyPlanCard } from "@/components/my-plan-card";
 import { SiteHeader } from "@/components/site-header";
+import { DisplayNameForm } from "./display-name-form";
+import { SocialLinksForm } from "./social-links-form";
 
 // このページはDBの最新状態(ユーザーの投稿・審査状況・お気に入り等)を表示するため、
 // ビルド時の静的生成対象にはせず、常にリクエスト時にレンダリングする
@@ -13,9 +16,10 @@ export const dynamic = "force-dynamic";
 export default async function MyPage() {
   const identityId = await getCurrentIdentityId();
   const session = await auth();
-  const [favoritePlans, myPlans] = await Promise.all([
+  const [favoritePlans, myPlans, profile] = await Promise.all([
     identityId ? getFavoritePlans(identityId) : Promise.resolve([]),
     session?.user?.id ? getUserPlans(session.user.id) : Promise.resolve([]),
+    session?.user?.id ? getCreatorProfile(session.user.id) : Promise.resolve(null),
   ]);
 
   return (
@@ -26,6 +30,19 @@ export default async function MyPage() {
       <p className="mb-3 text-xs text-bone-muted">
         お気に入りに登録した企画がここに並びます。ログインすると端末をまたいで引き継がれます。
       </p>
+
+      {session?.user?.id && <DisplayNameForm initialName={session.user.name ?? null} />}
+      {session?.user?.id && (
+        <SocialLinksForm
+          initialLinks={{
+            youtubeUrl: profile?.youtubeUrl ?? null,
+            twitchUrl: profile?.twitchUrl ?? null,
+            xUrl: profile?.xUrl ?? null,
+            instagramUrl: profile?.instagramUrl ?? null,
+            otherUrl: profile?.otherUrl ?? null,
+          }}
+        />
+      )}
 
       {!session?.user?.id && (
         <div className="mb-6 rounded-lg border border-amber bg-[#2A1D08] px-4 py-3 text-xs text-amber">

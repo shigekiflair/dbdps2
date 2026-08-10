@@ -3,6 +3,7 @@ import { getFavoriteSlugs } from "@/lib/favorites";
 import { getCurrentIdentityId } from "@/lib/identity";
 import { getGenreTagsForPlans } from "@/lib/tags";
 import { getAllTimePlayCounts, HALL_OF_FAME_THRESHOLD } from "@/lib/creator-ranking";
+import { getCreatorsByIds } from "@/lib/users";
 import { PlanCard } from "@/components/plan-card";
 import { SiteHeader } from "@/components/site-header";
 
@@ -15,6 +16,7 @@ export default async function CommunityPlansPage() {
   const [plans, favoriteSlugs] = await Promise.all([getCommunityPlans(), getFavoriteSlugs(identityId)]);
   const genreTagsByPlan = await getGenreTagsForPlans(plans.map((p) => p.id));
   const allTimePlayCounts = await getAllTimePlayCounts(plans.map((p) => p.id));
+  const creatorsById = await getCreatorsByIds(plans.map((p) => p.createdBy).filter((id): id is string => !!id));
   const favoriteSet = new Set(favoriteSlugs);
 
   return (
@@ -48,6 +50,7 @@ export default async function CommunityPlansPage() {
               plan={{ ...p, genreTags: genreTagsByPlan.get(p.id) ?? [] }}
               favorited={favoriteSet.has(p.slug)}
               rankBadge={(allTimePlayCounts.get(p.id) ?? 0) >= HALL_OF_FAME_THRESHOLD ? "👑殿堂入り" : undefined}
+              creator={p.createdBy ? creatorsById.get(p.createdBy) : undefined}
             />
           ))}
         </div>

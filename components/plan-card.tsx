@@ -3,6 +3,7 @@ import { planTypeBadge } from "@/lib/plan-ui";
 import { FavoriteButton } from "./favorite-button";
 
 type GenreTag = { id: string; slug: string; label: string; color: string | null };
+type Creator = { id: string; name: string | null; isVerifiedCreator: boolean };
 
 type PlanCardData = {
   slug: string;
@@ -16,11 +17,14 @@ export function PlanCard({
   plan,
   favorited = false,
   rankBadge,
+  creator,
 }: {
   plan: PlanCardData;
   favorited?: boolean;
   /** "🔥トレンド中" 等、ランキング由来のバッジ文言（任意） */
   rankBadge?: string;
+  /** 「みんなの企画」等、ユーザー投稿企画に投稿者を表示したい場合に渡す（任意） */
+  creator?: Creator;
 }) {
   const badge = planTypeBadge(plan.type);
   return (
@@ -40,6 +44,12 @@ export function PlanCard({
       </div>
       <p className="mt-2 text-sm font-medium text-bone">{plan.title}</p>
       <p className="mt-1 line-clamp-2 text-xs text-bone-muted">{plan.description}</p>
+      {creator && (
+        <Link href={`/creators/${creator.id}`} className="mt-1 inline-block text-[10px] text-bone-muted underline">
+          投稿者：{creator.name ?? "匿名クリエイター"}
+          {creator.isVerifiedCreator && <span className="ml-0.5 text-amber">✓</span>}
+        </Link>
+      )}
       {plan.genreTags && plan.genreTags.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1">
           {plan.genreTags.map((t) => (

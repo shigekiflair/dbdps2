@@ -3,13 +3,20 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useConfirm } from "@/components/confirm-dialog";
-import { toggleAdmin, toggleCollaborator } from "./actions";
+import { toggleAdmin, toggleCollaborator, toggleVerifiedCreator } from "./actions";
 
 export function UserRow({
   user,
   isSelf,
 }: {
-  user: { id: string; name: string | null; email: string | null; isAdmin: boolean; isCollaborator: boolean };
+  user: {
+    id: string;
+    name: string | null;
+    email: string | null;
+    isAdmin: boolean;
+    isCollaborator: boolean;
+    isVerifiedCreator: boolean;
+  };
   isSelf: boolean;
 }) {
   const router = useRouter();
@@ -57,6 +64,26 @@ export function UserRow({
     });
   }
 
+  async function toggleVerified() {
+    setErrorMessage(null);
+    const next = !user.isVerifiedCreator;
+    if (next) {
+      const ok = await confirm({
+        message: `「${user.name ?? user.email}」に認定バッジを付与します。本人確認は済んでいますか？`,
+        confirmLabel: "認定バッジを付与",
+      });
+      if (!ok) return;
+    }
+    startTransition(async () => {
+      const result = await toggleVerifiedCreator(user.id, next);
+      if (result.error) {
+        setErrorMessage(result.error);
+        return;
+      }
+      router.refresh();
+    });
+  }
+
   return (
     <div className="rounded-lg border border-[#2C2C2A] bg-ash p-4">
       <div className="flex items-center justify-between">
@@ -95,6 +122,20 @@ export function UserRow({
             className="rounded-md border border-[#2C2C2A] px-3 py-1.5 text-[11px] text-bone-muted disabled:opacity-40"
           >
             {user.isCollaborator ? "権限を外す" : "コラボレーターにする"}
+          </button>
+          <span
+            className={`rounded px-2 py-1 text-[10px] ${
+              user.isVerifiedCreator ? "bg-[#2A1D08] text-amber" : "border border-[#2C2C2A] text-bone-muted"
+            }`}
+          >
+            {user.isVerifiedCreator ? "✓認定済み" : "未認定"}
+          </span>
+          <button
+            disabled={isPending}
+            onClick={toggleVerified}
+            className="rounded-md border border-[#2C2C2A] px-3 py-1.5 text-[11px] text-bone-muted disabled:opacity-40"
+          >
+            {user.isVerifiedCreator ? "認定を外す" : "認定バッジを付与"}
           </button>
         </div>
       </div>

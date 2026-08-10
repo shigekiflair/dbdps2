@@ -45,7 +45,9 @@ export default async function CreatorRankingPage() {
                   <span className="w-6 shrink-0 text-right text-sm text-bone-muted">{i + 1}</span>
                   <span className="text-sm">
                     {i === 0 && "👑 "}
-                    {c.creatorName ?? "匿名クリエイター"}
+                    <a href={`/creators/${c.creatorId}`} className="underline">
+                      {c.creatorName ?? "匿名クリエイター"}
+                    </a>
                     {c.creatorId === myUserId && <span className="ml-2 text-[10px] text-bone-muted">（あなた）</span>}
                   </span>
                 </div>

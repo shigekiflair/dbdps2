@@ -1,37 +1,46 @@
-# Phase 4: creator ranking + hall of fame
+# Creator profile: display name, verified badge, social links
 
-## 今回は main ブランチで直接作業します
+## 今回はスキーマ変更があります
 
-フェーズ3のように別ブランチに分ける必要はありません（スキーマ変更が無い、既存機能への影響が
-軽微なため）。念のため作業前に確認してください。
+`main`ブランチで直接作業してください。
 
 ```bash
 git branch
 # → * main になっていることを確認
 ```
 
-## スキーマ変更はありません
+```bash
+npm run db:generate
+npm run db:migrate
+npm run build
+```
 
-新しいテーブルは追加していません（既存の`plan_play_daily`・`plan_favorites`・`plan_results`を
-投稿者単位に集計し直しているだけです）。`db:generate` / `db:migrate` は不要です。
+`npm run build`が通ることを確認してから、いつものデプロイフローに進んでください（下記手順参照）。
 
 ## 内容
 
-- `/ranking/creators`：新規ページ。「みんなの企画」の投稿者ランキング（プレイ数50%・お気に入り30%・シェア20%）
-- 累計プレイ数が30回を超えた企画に👑殿堂入りバッジ（`/plans/community`・`/ranking/plans`両方に表示）
-- `/ranking`・`/ranking/plans`・`/ranking/creators`のタブUIを共通コンポーネントに統一
+- `/mypage`：表示名（30文字以内）とSNSリンク（YouTube/Twitch/X/Instagram/その他）を編集できる
+- `/admin/users`：認定バッジ（✓）の付与/剥奪。有名配信者のなりすまし対策
+- `/creators/[id]`：新規。公開クリエイタープロフィールページ
+- 「みんなの企画」の各企画カードに投稿者名（✓バッジ付き）を表示し、プロフィールページへ遷移できる
 
 ## 変更/新規ファイル一覧
 
 ```
-lib/creator-ranking.ts             ... 新規（クリエイターランキング・殿堂入り判定ロジック）
-components/ranking-tabs.tsx        ... 新規（3ページ共通のタブナビゲーション）
-app/ranking/page.tsx               ... RankingTabsを使うよう統一
-app/ranking/plans/page.tsx         ... RankingTabsを使うよう統一、殿堂入りバッジを追加
-app/ranking/creators/page.tsx      ... 新規（クリエイターランキングページ）
-app/plans/community/page.tsx       ... 殿堂入りバッジ・クリエイターランキングへの導線を追加
-docs/handoff-2026-07-27-features.md ... 今回の変更内容＋前回の本番反映トラブルの記録を追記
-docs/project-summary-JP.md         ... 「企画リスト整理と定義スキーマ.md」の更新版（下記の注意を参照）
+db/schema.ts                         ... usersテーブルに認定バッジ・SNSリンク用カラムを追加
+lib/users.ts                         ... 表示名/SNSリンク更新、認定バッジ切替、プロフィール取得の関数を追加
+app/admin/users/actions.ts           ... 認定バッジ切替アクションを追加
+app/admin/users/user-row.tsx         ... 認定バッジのUIを追加
+app/mypage/actions.ts                ... 表示名/SNSリンク更新アクションを追加
+app/mypage/display-name-form.tsx     ... 新規（表示名編集フォーム）
+app/mypage/social-links-form.tsx     ... 新規（SNSリンク編集フォーム）
+app/mypage/page.tsx                  ... 上記2フォームを組み込み
+components/plan-card.tsx             ... creatorプロップを追加（投稿者名＋✓バッジ表示）
+app/plans/community/page.tsx         ... PlanCardに投稿者情報を渡すよう修正
+app/creators/[id]/page.tsx           ... 新規（公開クリエイタープロフィールページ）
+app/ranking/creators/page.tsx        ... クリエイター名をプロフィールページへのリンクに変更
+docs/handoff-2026-07-27-features.md  ... 今回の変更内容を追記
+docs/project-summary-JP.md           ... 「企画リスト整理と定義スキーマ.md」の更新版（下記の注意を参照）
 ```
 
 ## 重要：docs/project-summary-JP.md の扱いについて
@@ -42,25 +51,36 @@ docs/project-summary-JP.md         ... 「企画リスト整理と定義スキ�
 
 ## 適用手順
 
-1. 上記ファイルを、`main`ブランチのローカルフォルダの対応するパスに上書き・追加してください（zipの中はプロジェクトと同じフォルダ構造です。新規ファイルは2つです）
-2. ビルドが通るか確認してください（前回のトラブルを踏まえ、必ずpush前に実行してください）
+1. 上記ファイルを、`main`ブランチのローカルフォルダの対応するパスに上書き・追加してください（zipの中はプロジェクトと同じフォルダ構造です。新規ファイルは3つです）
+2. スキーマ変更を反映
+
+   ```bash
+   npm run db:generate
+   npm run db:migrate
+   ```
+
+3. ビルドが通るか確認（必須）
 
    ```bash
    npm run build
    ```
 
-3. 成功したら、通常のデプロイフロー
+4. 成功したら、通常のデプロイフロー
 
    ```bash
    npm run test
    npm run smoke -- https://dbdps2.vercel.app
    git add .
-   git commit -m "クリエイターランキング・殿堂入りを追加（フェーズ4）"
+   git commit -m "表示名編集・認定バッジ・SNSリンク・クリエイタープロフィールを追加"
    git push
    ```
 
 ## 動作確認ポイント
 
-- `/ranking/creators` を開き、投稿者ランキングが表示されるか（「みんなの企画」に何も無ければ空の案内文が出ます）
-- `/ranking` `/ranking/plans` `/ranking/creators` の3ページ間でタブ切り替えができるか
-- 前回作成した「テスト2」等の企画をたくさん「引く」操作をして、累計30回を超えたら`/plans/community`で👑殿堂入りバッジが付くか確認（試しに閾値を下げて確認したい場合は`lib/creator-ranking.ts`の`HALL_OF_FAME_THRESHOLD`を一時的に小さい値に変更してください）
+- `/mypage` を開き、表示名を変更して保存 → 反映されるか確認
+- 同じく `/mypage` でSNSリンク（例：YouTubeのURL）を入力して保存 → 保存後にリンクとして表示されるか確認
+- `http`/`https`で始まらない値（例：`javascript:alert(1)`）を入力して保存しようとするとエラーになるか確認
+- `/admin/users` で自分（またはテスト用アカウント）に「認定バッジを付与」を押す → ✓マークが付くか確認
+- `/plans/community` の企画カードに「投稿者：〇〇✓」が表示され、クリックすると `/creators/[id]` に飛ぶか確認
+- `/creators/[id]` でプロフィール情報・SNSリンク・投稿企画一覧が正しく表示されるか確認
+- `/ranking/creators` のクリエイター名がリンクになっていて、プロフィールページに飛べるか確認

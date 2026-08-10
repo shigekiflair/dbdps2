@@ -409,6 +409,18 @@ export const users = pgTable("user", {
   // ゲームデータ(キラー/サバイバー・パーク・アドオン・マップ等)の追加編集ができる「コラボレーター」権限。
   // isAdminとは独立。荒らし対策のため一般ユーザーには開放せず、信頼できる人にだけ/admin/usersから付与する運用
   isCollaborator: boolean("isCollaborator").default(false).notNull(),
+  // 表示名(name)には一意制約を設けていない（そのため有名配信者の名前を騙るなりすましアカウントが
+  // 作られうる）。この認定バッジで「本人が運営に認証された公式アカウントであること」を示し、
+  // なりすまし対策とする。付与は管理者が/admin/usersから手動で行う運用
+  isVerifiedCreator: boolean("is_verified_creator").default(false).notNull(),
+  // クリエイタープロフィール上での宣伝用SNSリンク（任意入力）。プラットフォームを固定4種+その他1種に
+  // 絞っているのは、DBD配信者の主要な活動場所がこの4つに集中しているため。柔軟なリスト形式にはせず、
+  // 固定カラムにすることでUIをシンプルに保っている
+  youtubeUrl: text("youtube_url"),
+  twitchUrl: text("twitch_url"),
+  xUrl: text("x_url"),
+  instagramUrl: text("instagram_url"),
+  otherUrl: text("other_url"),
 });
 
 export const accounts = pgTable(
