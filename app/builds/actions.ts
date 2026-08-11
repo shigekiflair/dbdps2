@@ -2,7 +2,7 @@
 
 import { auth } from "@/auth";
 import { ensureCurrentIdentityId } from "@/lib/identity";
-import { createBuild, rateBuild, deleteBuild, type CreateBuildInput } from "@/lib/builds";
+import { createBuild, updateBuild, rateBuild, deleteBuild, type CreateBuildInput, type UpdateBuildInput } from "@/lib/builds";
 
 export async function createBuildAction(
   input: Omit<CreateBuildInput, "createdBy">
@@ -15,6 +15,18 @@ export async function createBuildAction(
   } catch (err) {
     console.error(err);
     return { error: "投稿に失敗しました。時間をおいてもう一度お試しください。" };
+  }
+}
+
+export async function updateBuildAction(buildId: string, input: UpdateBuildInput): Promise<{ error?: string }> {
+  const session = await auth();
+  if (!session?.user?.id) return { error: "ログインが必要です" };
+
+  try {
+    return await updateBuild(buildId, { id: session.user.id, isAdmin: !!session.user.isAdmin }, input);
+  } catch (err) {
+    console.error(err);
+    return { error: "更新に失敗しました。" };
   }
 }
 

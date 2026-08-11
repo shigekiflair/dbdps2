@@ -51,6 +51,56 @@ export async function createBuild(input: CreateBuildInput): Promise<{ error?: st
   return { id: rows[0]?.id };
 }
 
+/**
+ * 構成を編集する。役割(killer/survivor)とキャラクターは変更不可にしている
+ * （変えたいなら実質的に別の構成なので、削除して新規投稿する方が筋が良いと判断）。
+ * タイトル・説明・パーク・アイテム・アドオンのみ編集可能。
+ */
+export type UpdateBuildInput = {
+  title: string;
+  description: string;
+  perkIds: string[];
+  itemId?: string;
+  addonIds: string[];
+};
+
+export async function updateBuild(
+  buildId: string,
+  actingUser: { id: string; isAdmin: boolean },
+  input: UpdateBuildInput
+): Promise<{ error?: string }> {
+  const rows = await db.select({ createdBy: builds.createdBy, role: builds.role }).from(builds).where(eq(builds.id, buildId));
+  const existing = rows[0];
+  if (!existing) return { error: "構成が見つかりません" };
+  if (existing.createdBy !== actingUser.id && !actingUser.isAdmin) {
+    return { error: "この構成を編集できるのは投稿者本人だけです" };
+  }
+
+  const title = input.title.trim();
+  const description = input.description.trim();
+  if (title.length === 0) return { error: "タイトルを入力してください" };
+  if (title.length > TITLE_MAX_LENGTH) return { error: `タイトルは${TITLE_MAX_LENGTH}文字以内にしてください` };
+  if (description.length === 0) return { error: "立ち回りの説明を入力してください" };
+  if (description.length > DESCRIPTION_MAX_LENGTH) {
+    return { error: `説明文は${DESCRIPTION_MAX_LENGTH}文字以内にしてください` };
+  }
+  if (input.perkIds.length > MAX_PERKS) return { error: `パークは最大${MAX_PERKS}つまでです` };
+  if (input.addonIds.length > MAX_ADDONS) return { error: `アドオンは最大${MAX_ADDONS}つまでです` };
+
+  await db
+    .update(builds)
+    .set({
+      title,
+      description,
+      perkIds: input.perkIds,
+      itemId: existing.role === "survivor" ? input.itemId ?? null : null,
+      addonIds: input.addonIds,
+      updatedAt: new Date(),
+    })
+    .where(eq(builds.id, buildId));
+  return {};
+}
+
 /** 星評価の平均・件数をまとめて取得するための共通集計クエリ部分 */
 function ratingAggregates() {
   return {

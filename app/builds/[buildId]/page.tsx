@@ -86,7 +86,13 @@ export default async function BuildDetailPage({ params }: { params: Promise<{ bu
       </div>
 
       {(isOwner || isAdmin) && (
-        <div className="border-t border-[#2C2C2A] pt-4">
+        <div className="flex gap-2 border-t border-[#2C2C2A] pt-4">
+          <a
+            href={`/builds/${build.id}/edit`}
+            className="rounded-md border border-[#2C2C2A] px-3 py-1.5 text-[11px] text-bone-muted"
+          >
+            編集する
+          </a>
           <DeleteBuildButton
             buildId={build.id}
             redirectTo={build.role === "killer" ? `/builds/killer/${build.characterId}` : "/builds/survivor"}
