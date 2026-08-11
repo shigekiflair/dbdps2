@@ -10,9 +10,16 @@ export default function BuildsLandingPage() {
       <SiteHeader active="builds" />
 
       <h1 className="mb-1 text-lg font-medium text-bone">みんなのおすすめ構成</h1>
-      <p className="mb-6 text-xs text-bone-muted">
+      <p className="mb-4 text-xs text-bone-muted">
         キラー・サバイバーのおすすめパーク構成や立ち回りを投稿し、星評価で人気順に見られます。
       </p>
+
+      <a
+        href="/builds/new"
+        className="mb-6 block rounded-lg bg-blood px-4 py-3 text-center text-sm font-medium text-[#FCEBEB]"
+      >
+        + 構成を投稿する
+      </a>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <a href="/builds/killer" className="rounded-card border border-[#2C2C2A] bg-ash p-6 hover:border-amber">
