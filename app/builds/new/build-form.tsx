@@ -2,6 +2,7 @@
 
 import { useState, useTransition, useMemo } from "react";
 import { useRouter } from "next/navigation";
+import * as wanakana from "wanakana";
 import { createBuildAction } from "../actions";
 
 type Perk = { id: string; name: string; iconUrl: string | null };
@@ -10,6 +11,29 @@ type ItemOption = { id: string; name: string };
 
 const MAX_PERKS = 4;
 const MAX_ADDONS = 2;
+
+/**
+ * ローマ字("o")・ひらがな("お")・カタカナ("オ")のどれで入力しても同じ結果になるよう、
+ * 検索クエリと項目名の両方をひらがなに正規化してから比較する。
+ * wanakanaのtoHiraganaはローマ字→ひらがな変換とカタカナ→ひらがな変換の両方をこなしてくれるため、
+ * 事実上「読みの正規化」として使える。
+ *
+ * インポートは名前付きimport({ toHiragana })ではなく名前空間import(* as wanakana)にしている。
+ * wanakanaはCommonJS形式で配布されており、バンドラの相互運用設定によっては名前付きimportが
+ * 正しく解決されずtoHiraganaがundefinedになることがあるため、より確実なこちらの書き方にしている。
+ *
+ * 万一それでも変換に失敗した場合は、検索自体を止めたくないので元の文字列にフォールバックしつつ、
+ * 原因調査用にコンソールへエラーを出す（catchで握りつぶして無言でフォールバックすると、
+ * 「変換されていないように見えるだけ」で気づきにくい不具合になるため）。
+ */
+function normalizeForSearch(text: string): string {
+  try {
+    return wanakana.toHiragana(text.toLowerCase());
+  } catch (err) {
+    console.error("normalizeForSearch failed, falling back to raw text:", err);
+    return text.toLowerCase();
+  }
+}
 
 /**
  * DBD実機のロードアウト画面（スロットに装備が入っていく見た目）を参考にしたUI。
@@ -37,9 +61,16 @@ function SlotPicker({
   const [query, setQuery] = useState("");
   const selectedSet = new Set(selectedIds);
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = query.trim();
     if (!q) return options;
-    return options.filter((o) => o.name.toLowerCase().includes(q));
+    const qLower = q.toLowerCase();
+    const qNormalized = normalizeForSearch(q);
+    return options.filter((o) => {
+      const nameLower = o.name.toLowerCase();
+      // 元の文字列同士の単純一致(誤変換で取りこぼした場合の保険)と、
+      // ひらがな正規化した文字列同士の一致、両方を許容する
+      return nameLower.includes(qLower) || normalizeForSearch(o.name).includes(qNormalized);
+    });
   }, [options, query]);
 
   const nameById = new Map(options.map((o) => [o.id, o.name]));
